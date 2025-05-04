@@ -22,6 +22,7 @@ const storage = multer.diskStorage({
 });
 
 const upload = multer({ storage: storage });
+const scanMemory = multer();
 
 router.post("/upload", upload.single("file"), async (req, res) => {
   try {
@@ -44,31 +45,14 @@ router.post("/upload", upload.single("file"), async (req, res) => {
   }
 });
 
-router.post("/ocr", async (req, res) => {
-  const { imageBase64 } = req.body; // Mendapatkan data base64 dari request body
-  // console.log(imageBase64);
-
-  if (!imageBase64) {
-    return res.status(400).json({ error: "No image data provided" });
-  }
-
-  // Folder temp di luar folder routes
-  const tempDir = path.join(__dirname, "..", "temp");
-  if (!fs.existsSync(tempDir)) fs.mkdirSync(tempDir);
-
-  const tempImagePath = path.join(tempDir, "temp_image.png");
+router.post("/ocr", scanMemory.single("image"), async (req, res) => {
+  const imageBuffer = req.file.buffer;
 
   try {
-    // Konversi base64 menjadi file gambar sementara
-    base64ToImage(imageBase64, tempImagePath);
-
     // Proses gambar dengan Tesseract
     const {
       data: { text },
-    } = await Tesseract.recognize(tempImagePath, "eng");
-
-    // Hapus gambar sementara setelah selesai
-    fs.unlinkSync(tempImagePath);
+    } = await Tesseract.recognize(imageBuffer, "eng");
 
     // Ekstraksi info tertentu dari text hasil OCR
     const shipperName = text.match(/Shipper:\s*([^P]+)/i);

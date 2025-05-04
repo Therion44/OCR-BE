@@ -1,0 +1,4 @@
+POST http://localhost:5000/api/files/upload
+Content-Type: multipart/form-data
+
+pdfFile=@contoh.pdf; type=application/pdf

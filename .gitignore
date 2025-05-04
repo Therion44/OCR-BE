@@ -1,0 +1,23 @@
+# Node.js modules
+node_modules/
+
+# Logs
+*.log
+logs/
+
+# Environment variables (Jika kamu menggunakan file .env)
+.env
+
+# Build output
+/dist
+/build
+
+# IDE/Editor config (misal untuk VSCode)
+.vscode/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# NPM package-lock file (opsional jika kamu ingin mengabaikan package-lock.json)
+# package-lock.json

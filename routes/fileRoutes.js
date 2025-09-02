@@ -4,6 +4,7 @@ const Tesseract = require("tesseract.js");
 const path = require("path");
 const File = require("../models/File");
 const fs = require("fs");
+const sharp = require("sharp");
 const router = express.Router();
 
 // Fungsi untuk mengonversi base64 menjadi file
@@ -44,22 +45,35 @@ router.post("/upload", upload.single("file"), async (req, res) => {
     res.status(500).json({ message: error });
   }
 });
-
 router.post("/ocr", scanMemory.single("image"), async (req, res) => {
-  const imageBuffer = req.file.buffer;
-
   try {
-    // Proses gambar dengan Tesseract
+    const imageBuffer = req.file.buffer;
+
+    // Preprocessing yang disarankan: resize + grayscale + normalize + sharpen
+    const processedBuffer = await sharp(imageBuffer)
+      .resize({ width: 1000 }) // Perbesar untuk meningkatkan visibilitas karakter kecil
+      .grayscale() // Ubah ke grayscale
+      .normalize() // Sesuaikan kontras dan brightness otomatis
+      .sharpen() // Perjelas kontur teks
+      .toBuffer();
+
+    // OCR dengan konfigurasi yang lebih akurat
     const {
       data: { text },
-    } = await Tesseract.recognize(imageBuffer, "eng");
+    } = await Tesseract.recognize(processedBuffer, "eng", {
+      logger: (m) => console.log(m),
+      config: {
+        tessedit_pageseg_mode: "6", // Block teks tunggal
+        tessedit_char_whitelist:
+          "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-/:., ",
+        preserve_interword_spaces: "1",
+      },
+    });
 
-    // Ekstraksi info tertentu dari text hasil OCR
-    const shipperName = text.match(/Shipper:\s*([^P]+)/i);
-    const buyerName = text.match(/BUYER:\s*(.*?)\s*Address:/i);
-    const invoiceName = text.match(
-      /COMMERCIAL INVOICE\s+NR\s+([A-Za-z0-9\-]+)/i
-    );
+    // Ekstraksi pola dari hasil OCR
+    const shipperName = text.match(/(?:SHIPPER|EXPORTER)\s*(.+)/i);
+    const buyerName = text.match(/(?:BUYER|CONSIGNEE):\s*(.+)/i);
+    const invoiceName = text.match(/\bNR|INVOICE\b\s*([A-Za-z0-9\-]+)/i);
 
     res.json({
       text,

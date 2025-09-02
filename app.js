@@ -1,6 +1,9 @@
 const express = require("express");
+require("dotenv").config();
 const mongoose = require("mongoose");
 const fileRoutes = require("./routes/fileRoutes");
+const productRoutes = require("./routes/productRoutes");
+const userRoutes = require("./routes/userRoutes");
 const db = require("./config/db");
 const cors = require("cors");
 
@@ -14,6 +17,8 @@ app.use(express.json({ limit: "50mb" }));
 app.use(express.urlencoded({ limit: "50mb", extended: true }));
 
 app.use("/api/files/", fileRoutes);
+app.use("/api/products/", productRoutes);
+app.use("/api/", userRoutes);
 
 // Start server
 app.listen(PORT, () => {
